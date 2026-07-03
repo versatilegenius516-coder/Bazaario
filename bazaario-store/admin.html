@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Store Admin</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+</head>
+<body class="admin-body">
+
+  <!-- ===================== NOT CONFIGURED NOTICE ===================== -->
+  <div id="notConfiguredScreen" class="admin-screen" hidden>
+    <div class="admin-card">
+      <h2>Firebase isn't connected yet</h2>
+      <p>This admin panel needs a free Firebase project to store your products and settings. It takes about 10 minutes, no credit card required.</p>
+      <p>Open <code>firebase-config.js</code> and follow the steps in the comment at the top of the file, then refresh this page. Full instructions are also in <code>README.md</code>.</p>
+    </div>
+  </div>
+
+  <!-- ===================== LOGIN SCREEN ===================== -->
+  <div id="loginScreen" class="admin-screen" hidden>
+    <div class="admin-card">
+      <h2>Store Admin Login</h2>
+      <p class="admin-subtle">Sign in with the admin account you created in Firebase Authentication.</p>
+      <form id="loginForm">
+        <div class="form-group">
+          <label for="loginEmail">Email</label>
+          <input type="email" id="loginEmail" required>
+        </div>
+        <div class="form-group">
+          <label for="loginPassword">Password</label>
+          <input type="password" id="loginPassword" required>
+        </div>
+        <p id="loginError" class="admin-error" hidden></p>
+        <button type="submit" class="btn btn-primary btn-full">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- ===================== ADMIN APP ===================== -->
+  <div id="adminApp" class="admin-app" hidden>
+    <header class="admin-header">
+      <span class="brand">Store Admin</span>
+      <button id="logoutBtn" class="btn-link">Sign out</button>
+    </header>
+
+    <nav class="admin-tabs">
+      <button class="tab-btn active" data-tab="products">Products</button>
+      <button class="tab-btn" data-tab="orders">Orders</button>
+      <button class="tab-btn" data-tab="reviews">Reviews</button>
+      <button class="tab-btn" data-tab="settings">Settings</button>
+    </nav>
+
+    <main class="admin-main">
+
+      <!-- ---------- PRODUCTS TAB ---------- -->
+      <section id="tab-products" class="tab-panel">
+        <div class="panel-header">
+          <h2>Products</h2>
+          <div class="panel-header-actions">
+            <button id="manageCategoriesBtn" class="btn btn-secondary">Categories</button>
+            <button id="newProductBtn" class="btn btn-primary">+ Add Product</button>
+          </div>
+        </div>
+        <div id="importStarterBanner" class="import-banner" hidden>
+          <p>Your store is currently showing 3 starter products that aren't in your database yet, so they can't be edited or deleted here. Import them to manage them like any other product.</p>
+          <button id="importStarterBtn" class="btn btn-secondary">Import the 3 starter products</button>
+        </div>
+        <div id="productsList" class="admin-list"></div>
+      </section>
+
+      <!-- ---------- ORDERS TAB ---------- -->
+      <section id="tab-orders" class="tab-panel" hidden>
+        <div class="panel-header">
+          <h2>Orders</h2>
+        </div>
+        <div id="ordersList" class="admin-list"></div>
+      </section>
+
+      <!-- ---------- REVIEWS TAB ---------- -->
+      <section id="tab-reviews" class="tab-panel" hidden>
+        <div class="panel-header">
+          <h2>Reviews</h2>
+          <div class="review-filter-tabs">
+            <button class="review-filter-btn active" data-filter="pending">Pending</button>
+            <button class="review-filter-btn" data-filter="approved">Approved</button>
+            <button class="review-filter-btn" data-filter="rejected">Rejected</button>
+            <button class="review-filter-btn" data-filter="all">All</button>
+          </div>
+        </div>
+        <div id="reviewsList" class="admin-list"></div>
+      </section>
+
+      <!-- ---------- SETTINGS TAB ---------- -->
+      <section id="tab-settings" class="tab-panel" hidden>
+        <div class="panel-header">
+          <h2>Store Settings</h2>
+        </div>
+        <form id="settingsForm" class="admin-card admin-form">
+
+          <div class="form-group">
+            <label for="set_brandName">Store name</label>
+            <input type="text" id="set_brandName" required>
+          </div>
+
+          <div class="form-group">
+            <label>Store logo (optional — shown in the header instead of plain text)</label>
+            <div id="logoPreviewWrap" class="logo-preview-wrap" hidden>
+              <img id="logoPreview" src="" alt="Current logo">
+              <button type="button" id="removeLogoBtn" class="btn-link btn-link-danger">Remove logo</button>
+            </div>
+            <input type="file" id="set_logoFile" accept="image/*">
+            <p class="admin-subtle" style="margin-top:4px;">Upload a PNG or JPG. Recommended: transparent PNG, max 200px tall. Leave blank to keep the current logo, or use "Remove logo" to go back to text.</p>
+          </div>
+
+          <div class="form-group">
+            <label for="set_tagline">Tagline</label>
+            <input type="text" id="set_tagline" required>
+          </div>
+
+          <div class="form-group">
+            <label for="set_deliveryCharge">Delivery charge (Rs.)</label>
+            <input type="number" id="set_deliveryCharge" min="0" step="1" required>
+          </div>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="set_freeDelivery">
+            <span>Offer free delivery (overrides the charge above — turn off to charge it again)</span>
+          </label>
+
+          <div class="form-group">
+            <label for="set_cities">Delivery cities (comma-separated)</label>
+            <textarea id="set_cities" required></textarea>
+          </div>
+
+          <h3 class="admin-section-title">Storefront Announcement</h3>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="set_noteEnabled">
+            <span>Show this note to customers on the storefront</span>
+          </label>
+
+          <div class="form-group">
+            <label for="set_noteText">Note text (e.g. "Eid Sale — Free delivery this week only!")</label>
+            <textarea id="set_noteText" placeholder="Only visible to customers when the box above is checked"></textarea>
+          </div>
+
+          <h3 class="admin-section-title">Customer Reviews</h3>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="set_reviewsRequireApproval">
+            <span>Require my approval before a review becomes visible to other customers (recommended — keep this on so you control what's shown)</span>
+          </label>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="set_allowReviewMedia">
+            <span>Allow customers to attach a photo or video to their review</span>
+          </label>
+
+          <label class="checkbox-row">
+            <input type="checkbox" id="set_allowReviewComments">
+            <span>Allow customers to comment on each other's reviews</span>
+          </label>
+
+          <h3 class="admin-section-title">Visitor Tracking</h3>
+
+          <div class="form-group">
+            <label for="set_gaId">Google Analytics Measurement ID (optional, e.g. G-XXXXXXX)</label>
+            <input type="text" id="set_gaId" placeholder="G-XXXXXXX">
+            <p class="admin-subtle" style="margin-top:4px;">Free — see README for how to get this ID. Once set, you can see how many people visit your store, which pages they view, and roughly where they're from, in your Google Analytics dashboard.</p>
+          </div>
+
+          <h3 class="admin-section-title">Contact</h3>
+
+          <div class="form-group">
+            <label for="set_whatsappNumber">WhatsApp number (for "Chat with us" — country code, no +, no spaces)</label>
+            <input type="text" id="set_whatsappNumber" required placeholder="923001234567">
+          </div>
+
+          <h3 class="admin-section-title">Advance Payment Accounts</h3>
+
+          <div class="form-group">
+            <label for="set_jazzCashNumber">JazzCash number</label>
+            <input type="text" id="set_jazzCashNumber">
+          </div>
+          <div class="form-group">
+            <label for="set_jazzCashAccountTitle">JazzCash account title</label>
+            <input type="text" id="set_jazzCashAccountTitle">
+          </div>
+          <div class="form-group">
+            <label for="set_easypaisaNumber">Easypaisa number</label>
+            <input type="text" id="set_easypaisaNumber">
+          </div>
+          <div class="form-group">
+            <label for="set_easypaisaAccountTitle">Easypaisa account title</label>
+            <input type="text" id="set_easypaisaAccountTitle">
+          </div>
+
+          <h3 class="admin-section-title">Order Notifications</h3>
+          <p class="admin-subtle">Every order is always saved permanently in your Orders tab no matter what — these two fields are just an EXTRA way to also get notified by email the moment an order comes in, so you don't have to keep checking the Orders tab. Totally optional.</p>
+
+          <div class="form-group">
+            <label for="set_formspreeEndpoint">Option A — Instant email via Formspree (recommended, free)</label>
+            <input type="text" id="set_formspreeEndpoint" placeholder="https://formspree.io/f/xxxxxxx">
+            <p class="admin-subtle" style="margin-top:4px;">Paste your Formspree link here and you'll get an email the second an order is placed. See README for the 2-minute signup.</p>
+          </div>
+          <div class="form-group">
+            <label for="set_ownerEmail">Option B — Fallback email (only used if you leave Formspree blank above)</label>
+            <input type="email" id="set_ownerEmail">
+            <p class="admin-subtle" style="margin-top:4px;">If Formspree isn't set up, the customer's own email app will open with the order details, addressed to this email — a backup so nothing's lost, but clunkier than Option A.</p>
+          </div>
+
+          <p id="settingsSaved" class="admin-success" hidden>Saved ✓</p>
+          <button type="submit" class="btn btn-primary">Save Settings</button>
+        </form>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- ===================== PRODUCT EDIT MODAL ===================== -->
+  <div class="overlay" id="productOverlay"></div>
+  <div class="checkout-modal admin-modal" id="productModal">
+    <div class="checkout-header">
+      <h3 id="productModalTitle">Add Product</h3>
+      <button class="close-btn" id="closeProductModal">✕</button>
+    </div>
+    <form id="productForm">
+      <div class="checkout-body">
+        <input type="hidden" id="prod_id">
+
+        <div class="form-group">
+          <label for="prod_title">Title</label>
+          <input type="text" id="prod_title" required>
+        </div>
+
+        <div class="form-group">
+          <label for="prod_price">Selling price (Rs.)</label>
+          <input type="number" id="prod_price" min="0" step="1" required>
+        </div>
+
+        <div class="form-group">
+          <label for="prod_compareAt">"Was" price (optional, shows a discount badge)</label>
+          <input type="number" id="prod_compareAt" min="0" step="1">
+        </div>
+
+        <div class="form-group">
+          <label for="prod_category">Category</label>
+          <select id="prod_category" required></select>
+        </div>
+
+        <div class="form-group">
+          <label>Product photos & videos</label>
+          <div id="prod_images_list" class="image-list"></div>
+          <input type="file" id="prod_image_file" accept="image/*,video/*" multiple>
+          <p class="admin-subtle" style="margin:6px 0 0;">Or paste an image/video link instead:</p>
+          <div class="image-url-row">
+            <input type="text" id="prod_image_url_input" placeholder="https://...">
+            <button type="button" id="addImageUrlBtn" class="btn btn-secondary">Add</button>
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="prod_emoji">Fallback emoji (shown if no photos)</label>
+          <input type="text" id="prod_emoji" placeholder="🛍️">
+        </div>
+
+        <div class="form-group">
+          <label for="prod_description">Description</label>
+          <textarea id="prod_description" required></textarea>
+        </div>
+      </div>
+      <div class="checkout-footer">
+        <p id="productSaveStatus" class="admin-subtle" hidden></p>
+        <button type="submit" class="btn btn-primary btn-full" id="saveProductBtn">Save Product</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- ===================== CATEGORY MANAGEMENT MODAL ===================== -->
+  <div class="overlay" id="categoryOverlay"></div>
+  <div class="checkout-modal admin-modal" id="categoryModal">
+    <div class="checkout-header">
+      <h3>Manage Categories</h3>
+      <button class="close-btn" id="closeCategoryModal">✕</button>
+    </div>
+    <div class="checkout-body">
+      <p class="admin-subtle">These are the categories customers can filter by, and the ones you pick from when adding a product.</p>
+      <div id="categoriesList" class="admin-list"></div>
+      <div class="image-url-row" style="margin-top:14px;">
+        <input type="text" id="newCategoryInput" placeholder="e.g. Electronics">
+        <button type="button" id="addCategoryBtn" class="btn btn-primary">Add Category</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="firebase-config.js"></script>
+  <script src="admin.js"></script>
+</body>
+</html>

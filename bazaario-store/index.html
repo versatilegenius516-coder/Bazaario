@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bazaario — Trending picks, delivered across Pakistan</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Poppins:wght@600;700;800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-storage-compat.js"></script>
+</head>
+<body>
+
+  <!-- ===================== HEADER ===================== -->
+  <header class="site-header">
+    <div class="header-inner">
+      <a href="#home" class="brand" id="brandName">Bazaario</a>
+      <nav class="trust-badges">
+        <span class="badge">✓ Cash on Delivery</span>
+        <span class="badge">✓ Pakistan-wide</span>
+        <span class="badge">✓ Easy Returns</span>
+      </nav>
+      <button class="cart-btn" id="cartToggle" aria-label="Open cart">
+        🛒 <span id="cartCount">0</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================== ANNOUNCEMENT BANNER (admin-controlled) ===================== -->
+  <div id="announcementBanner" class="announcement-banner" hidden>
+    <p id="announcementText"></p>
+  </div>
+
+  <!-- ===================== HERO ===================== -->
+  <section class="hero" id="home">
+    <div class="hero-inner">
+      <p class="hero-eyebrow">This week's trending picks</p>
+      <h1 id="heroTagline">Trending picks,<br>delivered across Pakistan</h1>
+      <p class="hero-sub">Order in 2 minutes. Pay cash on delivery, or send an advance via JazzCash / Easypaisa.</p>
+      <a href="#shop" class="btn btn-primary">Shop Now</a>
+    </div>
+    <div class="hero-strip" aria-hidden="true"></div>
+  </section>
+
+  <!-- ===================== SHOP / PRODUCTS ===================== -->
+  <section class="shop" id="shop">
+    <div class="shop-header">
+      <h2>Shop the Catalog</h2>
+      <div class="filters" id="categoryFilters">
+        <!-- filled by script.js -->
+      </div>
+    </div>
+    <div class="product-grid" id="productGrid">
+      <!-- filled by script.js -->
+    </div>
+  </section>
+
+  <!-- ===================== HOW IT WORKS ===================== -->
+  <section class="how-it-works">
+    <h2>How ordering works</h2>
+    <div class="steps">
+      <div class="step">
+        <div class="step-num">1</div>
+        <h3>Add to cart</h3>
+        <p>Pick what you want, choose quantity, and review your cart anytime.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">2</div>
+        <h3>Choose how to pay</h3>
+        <p>Cash on delivery is always available. Or send an advance via JazzCash / Easypaisa for faster confirmation.</p>
+      </div>
+      <div class="step">
+        <div class="step-num">3</div>
+        <h3>We confirm your order</h3>
+        <p>Your order is submitted directly through the site. We confirm and dispatch — no waiting around.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== FOOTER ===================== -->
+  <footer class="site-footer">
+    <p>&copy; <span id="year"></span> <span class="brandFooter">Bazaario</span>. All orders are confirmed manually before dispatch.</p>
+  </footer>
+
+  <!-- ===================== FLOATING WHATSAPP CTA ===================== -->
+  <a href="#" id="whatsappFloat" class="whatsapp-float" target="_blank" rel="noopener">
+    💬 Chat with us
+  </a>
+
+  <!-- ===================== PRODUCT DETAIL MODAL ===================== -->
+  <div class="overlay" id="detailOverlay"></div>
+  <div class="detail-modal" id="detailModal">
+    <button class="close-btn detail-close" id="closeDetailModal">✕</button>
+    <div class="detail-body" id="detailBody">
+      <!-- filled by script.js -->
+    </div>
+  </div>
+
+  <!-- ===================== CART DRAWER ===================== -->
+  <div class="overlay" id="overlay"></div>
+  <aside class="cart-drawer" id="cartDrawer">
+    <div class="cart-drawer-header">
+      <h3>Your Cart</h3>
+      <button class="close-btn" id="closeCart" aria-label="Close cart">✕</button>
+    </div>
+    <div class="cart-items" id="cartItems">
+      <p class="empty-cart">Your cart is empty.</p>
+    </div>
+    <div class="cart-footer">
+      <div class="cart-total-row">
+        <span>Subtotal</span>
+        <span id="cartSubtotal">Rs. 0</span>
+      </div>
+      <button class="btn btn-primary btn-full" id="checkoutBtn" disabled>Checkout</button>
+    </div>
+  </aside>
+
+  <!-- ===================== CHECKOUT MODAL ===================== -->
+  <div class="overlay" id="checkoutOverlay"></div>
+  <div class="checkout-modal" id="checkoutModal">
+    <div class="checkout-header">
+      <h3>Checkout</h3>
+      <button class="close-btn" id="closeCheckout" aria-label="Close checkout">✕</button>
+    </div>
+
+    <form id="checkoutForm">
+      <div class="checkout-body">
+
+        <div class="order-summary" id="orderSummary">
+          <!-- filled by script.js -->
+        </div>
+
+        <div class="form-group">
+          <label for="custName">Full name</label>
+          <input type="text" id="custName" name="name" required placeholder="e.g. Ahmed Khan">
+        </div>
+
+        <div class="form-group">
+          <label for="custPhone">Phone number</label>
+          <input type="tel" id="custPhone" name="phone" required placeholder="03XXXXXXXXX">
+        </div>
+
+        <div class="form-group">
+          <label for="custCity">City</label>
+          <select id="custCity" name="city" required>
+            <option value="">Select city</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="custAddress">Full delivery address</label>
+          <textarea id="custAddress" name="address" required placeholder="House #, street, area, landmark"></textarea>
+        </div>
+
+        <div class="form-group">
+          <label>Payment method</label>
+          <div class="payment-options">
+            <label class="payment-option">
+              <input type="radio" name="payment" value="cod" checked>
+              <span>💵 Cash on Delivery</span>
+            </label>
+            <label class="payment-option">
+              <input type="radio" name="payment" value="jazzcash">
+              <span>📱 JazzCash (advance)</span>
+            </label>
+            <label class="payment-option">
+              <input type="radio" name="payment" value="easypaisa">
+              <span>📱 Easypaisa (advance)</span>
+            </label>
+          </div>
+        </div>
+
+        <div class="advance-instructions" id="advanceInstructions" hidden>
+          <p id="advanceText"></p>
+          <div class="form-group">
+            <label for="txnId">Transaction ID (after you've sent the payment)</label>
+            <input type="text" id="txnId" name="transaction_id" placeholder="e.g. TXN123456789">
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label for="custNote">Order note (optional)</label>
+          <textarea id="custNote" name="note" placeholder="Anything we should know? Color, size, delivery instructions..."></textarea>
+        </div>
+
+        <input type="hidden" id="orderDetails" name="order_details">
+        <input type="hidden" id="orderTotalField" name="order_total">
+        <input type="hidden" name="_subject" value="New order">
+
+      </div>
+
+      <div class="checkout-footer" id="checkoutFooterDefault">
+        <div class="cart-total-row">
+          <span>Total</span>
+          <span id="checkoutTotal">Rs. 0</span>
+        </div>
+        <button type="submit" class="btn btn-primary btn-full" id="placeOrderBtn">Place Order</button>
+        <p class="checkout-note">Your order is submitted directly to us through this form — no app or account needed.</p>
+      </div>
+    </form>
+
+    <!-- Shown after a successful submission, replaces the form -->
+    <div class="order-success" id="orderSuccess" hidden>
+      <div class="success-icon">✓</div>
+      <h3>Order received!</h3>
+      <p>Thanks — we've got your order and will confirm it shortly on the phone number you provided.</p>
+      <a href="#" id="successWhatsapp" class="btn btn-secondary" target="_blank" rel="noopener">Message us on WhatsApp too</a>
+      <button type="button" class="btn btn-primary" id="successClose">Continue Shopping</button>
+    </div>
+  </div>
+
+  <script src="firebase-config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
